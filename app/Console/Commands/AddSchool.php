@@ -76,17 +76,9 @@ class AddSchool extends Command
             return self::FAILURE;
         }
 
-        $password = $this->secret('Admin password (min '.self::MIN_PASSWORD_LENGTH.' characters)');
+        $password = $this->resolveAdminPassword();
 
-        if (strlen((string) $password) < self::MIN_PASSWORD_LENGTH) {
-            $this->error('Password must be at least '.self::MIN_PASSWORD_LENGTH.' characters.');
-
-            return self::FAILURE;
-        }
-
-        if ($password !== $this->secret('Confirm admin password')) {
-            $this->error('Passwords do not match.');
-
+        if ($password === null) {
             return self::FAILURE;
         }
 
@@ -116,5 +108,37 @@ class AddSchool extends Command
         $this->line("SchoolAdmin login: {$input['admin_email']}");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Use SCHOOL_ADMIN_PASSWORD when it is set, so the command works in shells
+     * where hidden prompts do not accept input. Otherwise ask for the password
+     * twice. Returns null when the password is not acceptable.
+     *
+     * @return string|null
+     */
+    private function resolveAdminPassword(): ?string
+    {
+        $fromEnvironment = getenv('SCHOOL_ADMIN_PASSWORD');
+
+        if ($fromEnvironment !== false && $fromEnvironment !== '') {
+            $password = $fromEnvironment;
+        } else {
+            $password = (string) $this->secret('Admin password (min '.self::MIN_PASSWORD_LENGTH.' characters)');
+
+            if ($password !== (string) $this->secret('Confirm admin password')) {
+                $this->error('Passwords do not match.');
+
+                return null;
+            }
+        }
+
+        if (strlen($password) < self::MIN_PASSWORD_LENGTH) {
+            $this->error('Password must be at least '.self::MIN_PASSWORD_LENGTH.' characters.');
+
+            return null;
+        }
+
+        return $password;
     }
 }
