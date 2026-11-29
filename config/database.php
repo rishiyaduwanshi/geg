@@ -52,6 +52,11 @@ return [
             'prefix' => '',
             'strict' => false,
             'engine' => null,
+            // Hosted providers such as TiDB Cloud reject plain connections.
+            // Setting DB_SSL_CA enables TLS; leave it empty for local MySQL.
+            'options' => array_filter([
+                \PDO::MYSQL_ATTR_SSL_CA => env('DB_SSL_CA'),
+            ]),
         ],
 
         'pgsql' => [
