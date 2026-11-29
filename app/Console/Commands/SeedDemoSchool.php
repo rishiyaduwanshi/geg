@@ -68,6 +68,12 @@ class SeedDemoSchool extends Command
         $teacherCount = max(0, (int) $this->option('teachers'));
         $studentCount = max(0, (int) $this->option('students'));
 
+        if ($teacherCount < 1) {
+            $this->error('At least one teacher is needed, because the class must have a class teacher.');
+
+            return self::FAILURE;
+        }
+
         $academicYear = AcademicYear::firstOrCreate(
             ['school_id' => $school->id, 'name' => self::ACADEMIC_YEAR],
             ['start_date' => '2026-04-01', 'end_date' => '2027-03-31', 'status' => 1]
@@ -101,27 +107,7 @@ class SeedDemoSchool extends Command
                 'status'    => 1,
             ]);
 
-            $standardLink = StandardLink::create([
-                'school_id'        => $school->id,
-                'academic_year_id' => $academicYear->id,
-                'standard_id'      => $standard->id,
-                'section_id'       => $section->id,
-                'no_of_students'   => $studentCount,
-                'status'           => 1,
-            ]);
-
-            foreach (self::SUBJECTS as $subjectName) {
-                Subject::create([
-                    'school_id'        => $school->id,
-                    'academic_year_id' => $academicYear->id,
-                    'standard_id'      => $standard->id,
-                    'section_id'       => $section->id,
-                    'name'             => $subjectName,
-                    'code'             => strtoupper(substr($subjectName, 0, 3)),
-                    'type'             => 'core',
-                    'status'           => 1,
-                ]);
-            }
+            $teacherIds = [];
 
             for ($i = 1; $i <= $teacherCount; $i++) {
                 $first = self::FIRST_NAMES[$i % count(self::FIRST_NAMES)];
@@ -137,6 +123,32 @@ class SeedDemoSchool extends Command
                     'user_id'          => $teacher->id,
                     'designation'      => 'teacher',
                     'employee_id'      => "DEMO-T{$i}",
+                    'status'           => 1,
+                ]);
+
+                $teacherIds[] = $teacher->id;
+            }
+
+            // The class must have a class teacher, which the schema requires.
+            $standardLink = StandardLink::create([
+                'school_id'        => $school->id,
+                'academic_year_id' => $academicYear->id,
+                'standard_id'      => $standard->id,
+                'section_id'       => $section->id,
+                'class_teacher_id' => $teacherIds[0],
+                'no_of_students'   => $studentCount,
+                'status'           => 1,
+            ]);
+
+            foreach (self::SUBJECTS as $subjectName) {
+                Subject::create([
+                    'school_id'        => $school->id,
+                    'academic_year_id' => $academicYear->id,
+                    'standard_id'      => $standard->id,
+                    'section_id'       => $section->id,
+                    'name'             => $subjectName,
+                    'code'             => strtoupper(substr($subjectName, 0, 3)),
+                    'type'             => 'core',
                     'status'           => 1,
                 ]);
             }
