@@ -34,8 +34,14 @@ artisan() {
 
 envsubst '${PORT}' < "$NGINX_TEMPLATE" > "$NGINX_CONF"
 
+# The app only loads database settings (AppServiceProvider) when a .env file
+# exists. The file stays empty: every value comes from the container environment.
+if [ ! -e .env ]; then
+    : > .env
+fi
+
 mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
-chown -R www-data:www-data storage bootstrap/cache
+chown -R www-data:www-data storage bootstrap/cache .env
 
 artisan package:discover --ansi
 artisan config:cache
