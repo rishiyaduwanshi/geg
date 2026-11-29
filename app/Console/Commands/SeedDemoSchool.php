@@ -36,6 +36,7 @@ class SeedDemoSchool extends Command
      */
     protected $description = 'Fill one school with demo academic year, class, subjects, teachers and students';
 
+    private const DEMO_SLUG_PREFIX = 'demo';
     private const ACADEMIC_YEAR = '2026-2027';
     private const TEACHER_USERGROUP = 5;
     private const STUDENT_USERGROUP = 6;
@@ -54,6 +55,12 @@ class SeedDemoSchool extends Command
 
         if ($school === null) {
             $this->error('School not found.');
+
+            return self::FAILURE;
+        }
+
+        if (! Str::startsWith($school->slug, self::DEMO_SLUG_PREFIX)) {
+            $this->error("School '{$school->name}' is not a demo school. Demo data can only be added to schools whose slug starts with '".self::DEMO_SLUG_PREFIX."'.");
 
             return self::FAILURE;
         }
