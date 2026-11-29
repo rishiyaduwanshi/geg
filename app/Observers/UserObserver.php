@@ -16,11 +16,7 @@ class UserObserver
      */
     public function created(User $user)
     {
-        //
-        Cache::forget('parent_list'.$user->school_id);
-        Cache::forget('standardLink'.$user->school_id);
-        Cache::forget('class_students_'.$user->studentAcademicLatest->standardLink_id);
-        Cache::forget('class_student_count'.$user->studentAcademicLatest->standardLink_id);
+        $this->forgetCaches($user);
     }
 
     /**
@@ -31,11 +27,30 @@ class UserObserver
      */
     public function updated(User $user)
     {
-        //
+        $this->forgetCaches($user);
+    }
+
+    /**
+     * Clear school-level caches, plus class caches when the user is a student.
+     * Non-student users (admins, teachers) have no academic record, so the
+     * class-level keys are skipped for them.
+     *
+     * @param  \App\Models\User  $user
+     * @return void
+     */
+    private function forgetCaches(User $user): void
+    {
         Cache::forget('parent_list'.$user->school_id);
-        Cache::forget('standardLink'.$user->school_id); 
-        Cache::forget('class_students_'.$user->studentAcademicLatest->standardLink_id); 
-        Cache::forget('class_student_count'.$user->studentAcademicLatest->standardLink_id); 
+        Cache::forget('standardLink'.$user->school_id);
+
+        $standardLinkId = $user->studentAcademicLatest?->standardLink_id;
+
+        if ($standardLinkId === null) {
+            return;
+        }
+
+        Cache::forget('class_students_'.$standardLinkId);
+        Cache::forget('class_student_count'.$standardLinkId);
     }
 
     /**
